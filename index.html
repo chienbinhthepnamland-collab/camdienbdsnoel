@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cầm Diền BĐS — Overlay Noel</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; overflow: hidden; background: transparent; }
+  body { pointer-events: none; }
+  .stage {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: min(100vw, 56.25vh); height: min(100vh, 177.777778vw);
+    overflow: hidden; container-type: inline-size;
+    color: #fff4fa;
+  }
+  .guide { display: none; }
+  .preview .guide {
+    display: grid; position: absolute; inset-inline: 3%; place-items: center;
+    border: 1px solid #edb0d928; border-radius: 1.2cqw;
+    background: linear-gradient(145deg, #4b2c45, #2c1830);
+    font: 600 4cqw/1 system-ui, sans-serif;
+  }
+  .guide-camera { top: 2%; bottom: 67%; }
+  .guide-land { top: 35%; bottom: calc(101% - var(--panel-top, 66%)); }
+  .ice-corner {
+    position: absolute; top: 1.25%; width: 16%; height: 8%;
+    border-top: max(1px, .25cqw) solid #ffd0e6;
+    filter: drop-shadow(0 0 1cqw #ff9eca);
+  }
+  .ice-corner::before {
+    content: "✧"; position: absolute; top: -.6em;
+    color: #ffe6f1; font: 5.1cqw/1 Georgia, serif;
+    animation: twinkle 4.6s ease-in-out infinite alternate;
+  }
+  .ice-corner.left { left: 2%; border-left: max(1px, .25cqw) solid #ffd0e6; border-radius: 2cqw 0 0; }
+  .ice-corner.left::before { right: -.44em; }
+  .ice-corner.right { right: 2%; border-right: max(1px, .25cqw) solid #ffd0e6; border-radius: 0 2cqw 0 0; }
+  .ice-corner.right::before { left: -.44em; animation-delay: -2s; }
+  .ticker {
+    position: absolute; z-index: 3; top: 32.65%; left: 2%; right: 2%;
+    height: 2.7%; min-height: calc(1.18em + 2px); overflow: hidden;
+    display: flex; align-items: center; border-block: 1px solid #ffc4dfad;
+    background: linear-gradient(90deg, #642947, #3b172f 46%, #642947);
+    box-shadow: 0 0 1.45cqw #f99ac15c;
+    font: 700 clamp(9px, 3.55cqw, 42px)/1.18 system-ui, sans-serif;
+  }
+  .ticker-track {
+    display: flex; flex: none; width: max-content;
+    animation: ticker-scroll 19s linear infinite;
+  }
+  .ticker-copy {
+    display: flex; flex: none; min-width: 96cqw; align-items: center;
+    justify-content: space-around; gap: 2.15cqw; padding: 0 2.5cqw;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .ticker-copy strong { color: #ffe0ed; font-weight: 850; }
+  .ticker-star { color: #ffb0d1; text-shadow: 0 0 .7cqw #ff9ac8; font-size: .72em; }
+  @keyframes ticker-scroll { to { transform: translateX(-50%); } }
+  .edge-glimmer {
+    position: absolute; top: 8%; bottom: 35%; width: .35cqw;
+    background: linear-gradient(transparent, #ffbfd793 23%, #ffc8de44 74%, transparent);
+    overflow: hidden;
+  }
+  .edge-glimmer.left { left: 2%; }
+  .edge-glimmer.right { right: 2%; }
+  .edge-glimmer::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(transparent 38%, #fff3fa 50%, transparent 62%);
+    animation: edge-sweep 4.4s ease-in-out infinite;
+  }
+  .edge-glimmer.right::after { animation-delay: -2.2s; }
+  @keyframes edge-sweep {
+    from { transform: translateY(-95%); }
+    to { transform: translateY(95%); }
+  }
+  .winter {
+    position: absolute; inset: var(--panel-top, 66%) 1.4% 1%; isolation: isolate;
+    display: grid; place-items: center; overflow: hidden;
+    border: max(1px, .18cqw) solid #ffb9d88c; border-radius: 2.2cqw;
+    background: radial-gradient(ellipse at 81% 20%, #9c4e78 0%, transparent 43%),
+      linear-gradient(168deg, #321728 10%, #55233f 61%, #a15b81 100%);
+    box-shadow: inset 0 0 4cqw #ffb3d238;
+  }
+  .moon {
+    position: absolute; top: 8%; right: 10%; width: 10.5cqw; aspect-ratio: 1;
+    border-radius: 50%; background: radial-gradient(circle at 33% 24%, #fff, #ffcbde 74%);
+    box-shadow: 0 0 3.6cqw #ffd1e890, 0 0 8cqw #fb76b062;
+    opacity: .9;
+  }
+  .ridge {
+    position: absolute; inset: auto -6% -14%; height: 47%; transform: rotate(-3deg);
+    border-radius: 50% 55% 0 0; background: linear-gradient(180deg, #f7c9dc, #b9799b 58%, #804766);
+    opacity: .85;
+  }
+  .ridge.front {
+    inset: auto -12% -20%; height: 45%; transform: rotate(4deg);
+    background: linear-gradient(#fff8fc 1%, #f6cedf 23%, #c38ca8 83%);
+  }
+  .pine {
+    position: absolute; bottom: var(--foot); left: var(--x); width: var(--w); height: var(--h);
+    background: linear-gradient(145deg, #ffe5ed 12%, #e5a5c1 43%, #a55b7b 60%, #53253d 93%);
+    opacity: var(--alpha, 1);
+    clip-path: polygon(50% 0,67% 25%,58% 25%,79% 46%,66% 45%,90% 69%,72% 66%,
+      100% 92%,56% 88%,56% 100%,44% 100%,44% 88%,0 92%,28% 66%,10% 69%,
+      34% 45%,21% 46%,42% 25%,33% 25%);
+  }
+  .sign {
+    position: relative; z-index: 1; margin-top: -3.4cqw; padding: 2.2cqw 4.8cqw 2.7cqw;
+    max-width: 90%; overflow: hidden; text-align: center; border-radius: 1.8cqw;
+    background: linear-gradient(155deg, #64324eec, #35132ef5);
+    border: max(1px, .17cqw) solid #ffc5df95;
+    box-shadow: 0 1.2cqw 3.3cqw #22061b85, inset 0 0 2cqw #ffb6d324;
+    animation: sign-in .95s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  .greeting {
+    margin: 0 0 1.2cqw; color: #ffd4e6;
+    font: italic 600 3.9cqw/1.2 Georgia, serif;
+  }
+  .sign h1 {
+    margin: 0; color: #fff0f7; white-space: nowrap;
+    font: 760 7.9cqw/1.13 system-ui, sans-serif;
+    letter-spacing: -.045em; text-shadow: 0 0 1.8cqw #ffa1cf7a;
+  }
+  .sign::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(106deg, transparent 41%, #ffe7f044 50%, transparent 59%);
+    transform: translateX(-110%);
+    animation: pearl-sweep 6.4s ease-in-out .6s infinite;
+  }
+  @keyframes pearl-sweep {
+    0%, 13% { transform: translateX(-110%); }
+    37%, 100% { transform: translateX(110%); }
+  }
+  .forest-spark {
+    position: absolute; top: var(--y); left: var(--x);
+    color: #fff0fa; text-shadow: 0 0 1.2cqw #ff9dce;
+    font: var(--size)/1 Georgia, serif; opacity: 0;
+    animation: spark-open 4.6s ease-in-out var(--delay) infinite;
+  }
+  @keyframes spark-open {
+    0%, 10%, 46%, 100% { opacity: 0; transform: translateY(.8cqw) scale(.3) rotate(-20deg); }
+    23% { opacity: 1; transform: translateY(0) scale(1.15) rotate(8deg); }
+    35% { opacity: .72; transform: translateY(-1.15cqw) scale(.67) rotate(23deg); }
+  }
+  .meteor {
+    position: absolute; top: 7%; left: 8%; width: 20%; height: .42cqw;
+    border-radius: 50%; opacity: 0; transform: rotate(-20deg);
+    background: linear-gradient(90deg, transparent, #f9b4d9, #fff);
+    filter: drop-shadow(0 0 .8cqw #ffc4df);
+    animation: meteor 11s ease-in-out 1.6s infinite;
+  }
+  .meteor.second { top: 26%; left: -3%; width: 13%; animation-delay: 6.7s; }
+  .snow { position: absolute; inset: 0; overflow: hidden; }
+  .flake {
+    position: absolute; top: -4%; left: var(--x); width: var(--size); aspect-ratio: 1;
+    background: #fff5fa; border-radius: 50%; box-shadow: 0 0 .5cqw #ffd0e5;
+    opacity: var(--alpha);
+    animation: snowfall var(--speed) linear var(--delay) infinite;
+  }
+  @keyframes snowfall {
+    0% { top: -4%; transform: translateX(0); }
+    50% { transform: translateX(var(--drift)); }
+    100% { top: 104%; transform: translateX(0); }
+  }
+  @keyframes twinkle { from { opacity: .42; } to { opacity: 1; } }
+  @keyframes sign-in {
+    from { opacity: 0; transform: translateY(1.7cqw); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes meteor {
+    0% { opacity: 0; transform: translate(-18cqw, 9cqw) rotate(-20deg); }
+    3% { opacity: .95; }
+    15%, 100% { opacity: 0; transform: translate(75cqw, -12cqw) rotate(-20deg); }
+  }
+  .listing-price {
+    position: absolute; z-index: 2; top: calc(var(--panel-top, 66%) - 1%); left: 50%;
+    transform: translate(-50%, -100%);
+    padding: .86cqw 2.55cqw 1cqw; border-radius: 1.1cqw;
+    border: max(1px, .19cqw) solid #ffd2e6;
+    background: linear-gradient(111deg, #612442, #8f395e 55%, #612442);
+    box-shadow: 0 .6cqw 1.8cqw #22101bb3;
+    color: #fff5fb; white-space: nowrap;
+    font: 720 clamp(9px, 3.9cqw, 44px)/1.08 system-ui, sans-serif;
+  }
+  .listing-price strong { color: #ffe0ec; font-size: 1.28em; font-weight: 850; }
+  .santa-run {
+    position: absolute; z-index: 2; top: 2%; left: 0;
+    width: 27cqw; height: 11cqw;
+    transform: translateX(-45cqw);
+    filter: drop-shadow(0 0 .9cqw #ffb0db9c);
+    animation: santa-cross 21s linear 1.6s infinite;
+  }
+  .santa-sled {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    animation: sled-bob .8s ease-in-out infinite alternate;
+  }
+  .santa-rider, .santa-gift {
+    position: absolute; bottom: 23%; display: block; line-height: 1;
+  }
+  .santa-rider { left: 47%; font-size: 7.8cqw; }
+  .santa-gift { left: 25%; font-size: 4.8cqw; transform: rotate(-13deg); }
+  .santa-sled::before {
+    content: ""; position: absolute; z-index: 1; left: 22%; right: 9%; bottom: 18%; height: 30%;
+    border: .25cqw solid #ffe0ee; border-radius: .4cqw .45cqw 3.4cqw 3.5cqw;
+    background: linear-gradient(165deg, #f58fbb, #a52f68);
+  }
+  .santa-sled::after {
+    content: ""; position: absolute; left: 27%; right: 5%; bottom: 2%; height: 30%;
+    border-bottom: .32cqw solid #fff0f7; border-right: .27cqw solid #fff0f7;
+    border-radius: 0 0 4cqw 1.5cqw;
+  }
+  .santa-trail {
+    position: absolute; left: -22%; bottom: 13%; color: #ffdeef;
+    font: 3.1cqw/1 Georgia, serif; letter-spacing: .65cqw;
+    animation: twinkle .75s ease-in-out infinite alternate;
+  }
+  @keyframes santa-cross {
+    0% { transform: translate(-45cqw, 2cqw); }
+    19% { transform: translate(44cqw, -.45cqw); }
+    35%, 100% { transform: translate(112cqw, 1.1cqw); }
+  }
+  @keyframes sled-bob { to { transform: translateY(-.65cqw) rotate(-2deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .ice-corner::before, .sign, .sign::after, .meteor, .edge-glimmer::after,
+    .santa-run, .santa-sled, .santa-trail, .forest-spark { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="guide guide-camera">Camera</div>
+  <div class="guide guide-land">Video đất</div>
+  <div class="ice-corner left" aria-hidden="true"></div>
+  <div class="ice-corner right" aria-hidden="true"></div>
+  <div class="edge-glimmer left" aria-hidden="true"></div>
+  <div class="edge-glimmer right" aria-hidden="true"></div>
+  <div class="ticker">
+    <div class="ticker-track">
+      <div class="ticker-copy">
+      <span>Cầm Diền BĐS</span><span class="ticker-star" aria-hidden="true">✦</span>
+      <span>Dép: <strong>094.1994.139</strong></span><span class="ticker-star" aria-hidden="true">✦</span>
+      <span>Nhận check quy hoạch miễn phí</span><span class="ticker-star" aria-hidden="true">✦</span>
+      </div>
+      <div class="ticker-copy" aria-hidden="true">
+      <span>Cầm Diền BĐS</span><span class="ticker-star" aria-hidden="true">✦</span>
+      <span>Dép: <strong>094.1994.139</strong></span><span class="ticker-star" aria-hidden="true">✦</span>
+      <span>Nhận check quy hoạch miễn phí</span><span class="ticker-star" aria-hidden="true">✦</span>
+      </div>
+    </div>
+  </div>
+  <section class="winter" aria-label="Thông tin liên hệ">
+    <div class="moon" aria-hidden="true"></div>
+    <div class="meteor" aria-hidden="true"></div>
+    <div class="meteor second" aria-hidden="true"></div>
+    <div class="ridge" aria-hidden="true"></div>
+    <div class="ridge front" aria-hidden="true"></div>
+    <div class="pine" style="--x:2%;--foot:14%;--w:14%;--h:45%;--alpha:.72" aria-hidden="true"></div>
+    <div class="pine" style="--x:-4%;--foot:6%;--w:24%;--h:62%" aria-hidden="true"></div>
+    <div class="pine" style="--x:14%;--foot:7%;--w:12%;--h:35%" aria-hidden="true"></div>
+    <div class="pine" style="--x:78%;--foot:14%;--w:15%;--h:47%;--alpha:.72" aria-hidden="true"></div>
+    <div class="pine" style="--x:86%;--foot:5%;--w:21%;--h:62%" aria-hidden="true"></div>
+    <span class="forest-spark" style="--x:8%;--y:35%;--size:5cqw;--delay:-0.4s" aria-hidden="true">✦</span>
+    <span class="forest-spark" style="--x:16%;--y:55%;--size:3cqw;--delay:-1.6s" aria-hidden="true">✦</span>
+    <span class="forest-spark" style="--x:23%;--y:22%;--size:3.2cqw;--delay:-2.7s" aria-hidden="true">✦</span>
+    <span class="forest-spark" style="--x:76%;--y:40%;--size:3.2cqw;--delay:-0.7s" aria-hidden="true">✦</span>
+    <span class="forest-spark" style="--x:86%;--y:55%;--size:3.5cqw;--delay:-2.1s" aria-hidden="true">✦</span>
+    <span class="forest-spark" style="--x:92%;--y:30%;--size:5cqw;--delay:-3.2s" aria-hidden="true">✦</span>
+    <div class="sign">
+      <p class="greeting">Merry Christmas</p>
+      <h1>Cầm Diền BĐS</h1>
+    </div>
+  </section>
+  <div class="snow" aria-hidden="true"></div>
+  <div class="santa-run" aria-hidden="true">
+    <div class="santa-trail">✦ · ✧</div>
+    <div class="santa-sled">
+      <span class="santa-gift">🎁</span><span class="santa-rider">🎅</span>
+    </div>
+  </div>
+  <div class="listing-price">Chỉ cần <strong>150tr</strong> gặp chủ công chứng</div>
+</main>
+<script>
+  const stage = document.querySelector('.stage');
+  const options = new URLSearchParams(location.search);
+  stage.classList.toggle('preview', options.get('preview') === '1');
+  const start = Number(options.get('start'));
+  if (start >= 58 && start <= 75) stage.style.setProperty('--panel-top', start + '%');
+
+  const snow = document.querySelector('.snow');
+  const random = (min, max) => min + Math.random() * (max - min);
+  const flakes = document.createDocumentFragment();
+  for (let i = 0; i < 44; i++) {
+    const flake = document.createElement('span');
+    flake.className = 'flake';
+    const x = i < 17 ? random(1, 15) : i < 34 ? random(85, 99) : random(15, 85);
+    const duration = random(11, 23);
+    flake.style.setProperty('--x', x + '%');
+    flake.style.setProperty('--size', random(.19, .59) + 'cqw');
+    flake.style.setProperty('--alpha', random(.4, .85));
+    flake.style.setProperty('--speed', duration + 's');
+    flake.style.setProperty('--delay', random(-duration, 0) + 's');
+    flake.style.setProperty('--drift', random(-3, 3) + 'cqw');
+    flakes.append(flake);
+  }
+  snow.append(flakes);
+</script>
+</body>
+</html>
